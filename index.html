@@ -12,7 +12,7 @@
             color: #fff;
             font-family: 'Courier New', Courier, monospace;
             display: flex;
-            flex-direction: row; /* 排版改為左右結構 */
+            flex-direction: column; /* 改為上下結構，主畫面置中 */
             align-items: center;
             justify-content: center;
             min-height: 100vh;
@@ -29,16 +29,20 @@
             object-fit: contain;
         }
         #sidebar {
-            width: 250px;
-            padding: 20px;
+            position: fixed;
+            right: 5vw;
+            top: 10vh;
+            width: 260px;
+            max-width: 80vw;
+            padding: 16px 18px;
             color: #00ffcc;
             text-shadow: 0 0 3px #00ffcc;
             border: 2px solid #00ffcc50;
             border-radius: 10px;
-            box-shadow: 0 0 15px rgba(0, 255, 204, 0.2);
-            background: rgba(0, 0, 0, 0.7);
-            align-self: flex-start;
-            margin-top: 5vh;
+            box-shadow: 0 0 18px rgba(0, 255, 204, 0.4);
+            background: rgba(0, 0, 0, 0.9);
+            display: none; /* 預設隱藏，Game Over 時才秀出 */
+            z-index: 1200;
         }
         #sidebar h3 {
             border-bottom: 2px solid #00ffcc;
@@ -113,13 +117,42 @@
             background: #ffffff;
         }
     
-        /* === 手機虛擬按鍵（Touch Controls） === */
+        canvas {
+            width: 100vw !important;
+            height: auto;
+            max-height: 100vh;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* === 手機橫向虛擬搖桿 & 按鍵（Touch Controls for Mobile Landscape） === */
+        #orientation-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.92);
+            color: #00ffcc;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            text-align: center;
+            font-size: 20px;
+            z-index: 2000;
+            pointer-events: auto;
+        }
+        #orientation-overlay span {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #cccccc;
+        }
+
         #touch-controls {
             position: fixed;
             left: 0;
             right: 0;
             bottom: 0;
-            padding: 10px 8px 16px;
+            padding: 10px 12px 18px;
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
@@ -130,47 +163,65 @@
 
         #touch-controls * {
             box-sizing: border-box;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .tc-left, .tc-right {
             display: flex;
-            gap: 10px;
+            align-items: flex-end;
+            gap: 14px;
         }
 
-        .tc-left {
-            flex-direction: column;
+        /* 搖桿底座 */
+        .tc-joystick-base {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 255, 204, 0.8);
+            background: radial-gradient(circle at 30% 30%, rgba(0, 255, 204, 0.15), rgba(0, 0, 0, 0.9));
+            box-shadow: 0 0 25px rgba(0, 255, 204, 0.35);
+            overflow: visible;
         }
 
-        .tc-dpad {
-            display: grid;
-            grid-template-columns: 60px 60px 60px;
-            grid-template-rows: 60px 60px;
-            gap: 8px;
-            align-items: center;
-            justify-items: center;
-        }
-
-        .tc-middle-row {
-            grid-column: 1 / span 3;
+        /* 搖桿手把 */
+        .tc-joystick-knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 56px;
+            height: 56px;
+            margin-left: -28px;
+            margin-top: -28px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 255, 204, 0.9);
+            background: radial-gradient(circle at 30% 30%, rgba(0, 255, 204, 0.9), rgba(0, 0, 0, 0.9));
+            box-shadow: 0 0 25px rgba(0, 255, 204, 0.8);
             display: flex;
+            align-items: center;
             justify-content: center;
-            gap: 12px;
+            color: #001010;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: none;
+            pointer-events: none;
         }
 
         .tc-btn {
-            width: 60px;
-            height: 60px;
+            width: 68px;
+            height: 68px;
             border-radius: 50%;
             border: 2px solid rgba(0, 255, 204, 0.7);
-            background: radial-gradient(circle at 30% 30%, rgba(0, 255, 204, 0.6), rgba(0, 0, 0, 0.8));
+            background: radial-gradient(circle at 30% 30%, rgba(0, 255, 204, 0.6), rgba(0, 0, 0, 0.85));
             color: #e0ffff;
-            font-size: 22px;
+            font-size: 20px;
             font-weight: bold;
             text-shadow: 0 0 8px #00ffcc;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 0 15px rgba(0, 255, 204, 0.4);
+            box-shadow: 0 0 16px rgba(0, 255, 204, 0.5);
             backdrop-filter: blur(6px);
             -webkit-backdrop-filter: blur(6px);
             touch-action: none;
@@ -179,47 +230,54 @@
 
         .tc-btn:active {
             transform: scale(0.94);
-            box-shadow: 0 0 20px rgba(0, 255, 204, 0.8);
+            box-shadow: 0 0 22px rgba(0, 255, 204, 0.9);
         }
 
         .tc-fire {
-            width: 80px;
-            height: 80px;
+            width: 88px;
+            height: 88px;
             font-size: 18px;
             border-radius: 50%;
-            background: radial-gradient(circle at 30% 30%, rgba(255, 80, 0, 0.8), rgba(0, 0, 0, 0.9));
-            border-color: rgba(255, 160, 0, 0.9);
-            text-shadow: 0 0 10px #ffcc00;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 90, 0, 0.9), rgba(0, 0, 0, 0.95));
+            border-color: rgba(255, 190, 0, 0.95);
+            text-shadow: 0 0 12px #ffdd55;
+            box-shadow: 0 0 26px rgba(255, 160, 0, 0.8);
         }
 
         .tc-restart {
-            width: 54px;
-            height: 54px;
-            font-size: 20px;
+            width: 60px;
+            height: 60px;
+            font-size: 22px;
             border-radius: 50%;
-            background: radial-gradient(circle at 30% 30%, rgba(0, 160, 255, 0.8), rgba(0, 0, 0, 0.9));
-            border-color: rgba(0, 200, 255, 0.9);
+            background: radial-gradient(circle at 30% 30%, rgba(0, 160, 255, 0.9), rgba(0, 0, 0, 0.95));
+            border-color: rgba(0, 210, 255, 0.95);
+            text-shadow: 0 0 8px #a0e6ff;
+            box-shadow: 0 0 22px rgba(0, 180, 255, 0.9);
         }
 
-        /* 桌機版隱藏觸控按鍵，只在小螢幕顯示 */
+        /* 桌機版隱藏觸控按鍵與旋轉提示，小螢幕手機橫向顯示 */
         @media (min-width: 900px) {
             #touch-controls {
                 display: none;
+            }
+            #orientation-overlay {
+                display: none !important;
             }
         }
 </style>
     <!-- Firebase SDKs -->
     
-    <!-- 手機用虛擬按鍵控制區 -->
+    <!-- 請旋轉手機提示（直向時顯示） -->
+    <div id="orientation-overlay">
+        <div>請將手機旋轉為<span style="color:#ffcc00;">橫向模式</span>遊玩</div>
+        <span>Rotate your phone to landscape for the best experience.</span>
+    </div>
+
+    <!-- 手機用虛擬搖桿 + 按鍵控制區 -->
     <div id="touch-controls">
         <div class="tc-left">
-            <div class="tc-dpad">
-                <button class="tc-btn tc-up" data-key="ArrowUp">▲</button>
-                <div class="tc-middle-row">
-                    <button class="tc-btn tc-left" data-key="ArrowLeft">◀</button>
-                    <button class="tc-btn tc-down" data-key="ArrowDown">▼</button>
-                    <button class="tc-btn tc-right" data-key="ArrowRight">▶</button>
-                </div>
+            <div class="tc-joystick-base" id="joystick-base">
+                <div class="tc-joystick-knob" id="joystick-knob">MOVE</div>
             </div>
         </div>
         <div class="tc-right">
@@ -441,6 +499,7 @@
 
     const keys = {};
     let touchFireInterval = null;
+    let joystickActive = false;
 
     function resetGame() {
         score = 0;
@@ -464,6 +523,13 @@
         powerups = [];
         document.getElementById('gameCanvas').dataset.scoreSaved = 'false'; // 重置儲存狀態
         gameStarted = true; // 設置遊戲開始
+
+        // 重置時隱藏排行榜
+        const sidebarEl = document.getElementById('sidebar');
+        if (sidebarEl) {
+            sidebarEl.style.display = 'none';
+        }
+    } true; // 設置遊戲開始
     }
 
     // 啟動遊戲流程
@@ -514,28 +580,99 @@
         keys[e.code] = false;
     });
 
-    // --- 觸控控制（手機用虛擬按鍵） ---
+    // --- 觸控控制（手機搖桿 + 按鍵） ---
     function setupTouchControls() {
         const controls = document.getElementById('touch-controls');
         if (!controls) return;
 
-        // 方向鍵
-        const dirButtons = controls.querySelectorAll('[data-key]');
-        dirButtons.forEach(btn => {
-            const key = btn.getAttribute('data-key');
-            const onStart = (e) => {
-                e.preventDefault();
-                keys[key] = true;
+        // 搖桿
+        const base = document.getElementById('joystick-base');
+        const knob = document.getElementById('joystick-knob');
+        if (base && knob) {
+            let centerX = 0;
+            let centerY = 0;
+            let maxRadius = 0;
+            const deadZone = 10;
+
+            const updateCenter = () => {
+                const rect = base.getBoundingClientRect();
+                centerX = rect.left + rect.width / 2;
+                centerY = rect.top + rect.height / 2;
+                maxRadius = (rect.width / 2) - (knob.offsetWidth / 2) - 4;
+                if (maxRadius < 20) maxRadius = 20;
             };
-            const onEnd = (e) => {
-                e.preventDefault();
-                keys[key] = false;
+
+            const resetJoystick = () => {
+                knob.style.transform = 'translate(0px, 0px)';
+                keys['ArrowLeft'] = false;
+                keys['ArrowRight'] = false;
+                keys['ArrowUp'] = false;
+                keys['ArrowDown'] = false;
             };
-            btn.addEventListener('touchstart', onStart, { passive: false });
+
+            const handleMove = (touch) => {
+                if (!touch) return;
+                const dx = touch.clientX - centerX;
+                const dy = touch.clientY - centerY;
+                const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+
+                let nx = dx;
+                let ny = dy;
+
+                if (distance > maxRadius) {
+                    const scale = maxRadius / distance;
+                    nx *= scale;
+                    ny *= scale;
+                }
+
+                knob.style.transform = `translate(${nx}px, ${ny}px)`;
+
+                keys['ArrowLeft'] = false;
+                keys['ArrowRight'] = false;
+                keys['ArrowUp'] = false;
+                keys['ArrowDown'] = false;
+
+                if (Math.abs(nx) < deadZone && Math.abs(ny) < deadZone) {
+                    return;
+                }
+
+                if (nx < -deadZone) keys['ArrowLeft'] = true;
+                if (nx > deadZone) keys['ArrowRight'] = true;
+                if (ny < -deadZone) keys['ArrowUp'] = true;
+                if (ny > deadZone) keys['ArrowDown'] = true;
+            };
+
+            const start = (e) => {
+                e.preventDefault();
+                joystickActive = true;
+                updateCenter();
+                const touch = e.touches && e.touches[0];
+                if (touch) handleMove(touch);
+            };
+
+            const move = (e) => {
+                if (!joystickActive) return;
+                e.preventDefault();
+                const touch = e.touches && e.touches[0];
+                if (touch) handleMove(touch);
+            };
+
+            const end = (e) => {
+                if (e) e.preventDefault();
+                joystickActive = false;
+                resetJoystick();
+            };
+
+            base.addEventListener('touchstart', start, { passive: false });
+            base.addEventListener('touchmove', move, { passive: false });
             ['touchend', 'touchcancel', 'touchleave'].forEach(ev => {
-                btn.addEventListener(ev, onEnd, { passive: false });
+                base.addEventListener(ev, end, { passive: false });
             });
-        });
+
+            window.addEventListener('resize', updateCenter);
+            // 初始計算一次中心點
+            setTimeout(updateCenter, 300);
+        }
 
         // 發射按鈕（長按連射）
         const fireBtn = controls.querySelector('[data-fire="true"]');
@@ -548,10 +685,10 @@
                 touchFireInterval = setInterval(() => {
                     if (!gameStarted || gameOver) return;
                     shoot();
-                }, 180);
+                }, 170);
             };
             const stopFiring = (e) => {
-                e && e.preventDefault();
+                if (e) e.preventDefault();
                 if (touchFireInterval) {
                     clearInterval(touchFireInterval);
                     touchFireInterval = null;
@@ -574,6 +711,14 @@
             };
             restartBtn.addEventListener('touchstart', onRestart, { passive: false });
         }
+    }
+
+    // 檢查螢幕方向（直向時顯示「請旋轉手機」）
+    function checkOrientation() {
+        const overlay = document.getElementById('orientation-overlay');
+        if (!overlay) return;
+        const isPortrait = window.innerHeight > window.innerWidth;
+        overlay.style.display = isPortrait ? 'flex' : 'none';
     }
 
 
@@ -1207,6 +1352,13 @@
             ctx.fillText("[ Press P to Restart ]", canvas.width/2, canvas.height/2 + 120);
             ctx.textAlign = 'start';
         }
+
+        // 控制排行榜顯示：只有在遊戲結束時才顯示側邊排行榜
+        const sidebarEl = document.getElementById('sidebar');
+        if (sidebarEl) {
+            sidebarEl.style.display = gameOver ? 'block' : 'none';
+        }
+
     }
 
     function loop() {
@@ -1216,11 +1368,26 @@
         requestAnimationFrame(loop);
     }
     
-    // 初始化觸控控制（手機虛擬按鍵）
-    setupTouchControls();
-
     // 啟動 Firebase 並開始遊戲迴圈
-    setupFirebase().then(() => {
+    
+    // === 16:9 自動縮放 ===
+    function resizeCanvas16x9() {
+        let w = window.innerWidth;
+        let h = window.innerHeight;
+        const ratio = 16 / 9;
+        if (w / h > ratio) {
+            // 太寬 → 以高度為主
+            canvas.height = h;
+            canvas.width = h * ratio;
+        } else {
+            // 太高 → 以寬度為主
+            canvas.width = w;
+            canvas.height = w / ratio;
+        }
+    }
+    window.addEventListener('resize', resizeCanvas16x9);
+    setTimeout(resizeCanvas16x9, 300);
+setupFirebase().then(() => {
         // 遊戲迴圈在 Firebase 啟動後開始，但直到用戶點擊開始前，update/draw 會被 gameStarted 旗標阻擋
         loop();
     });
